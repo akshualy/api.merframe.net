@@ -47,7 +47,8 @@ func TestPricesRoundTrip(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	price := market.Price{
 		Quote:      market.Quote{SellR0: new(29), SellR0Online: new(29), BuyR0: new(10), SellCount: 7, BuyCount: 2},
-		Statistics: market.Statistics{Volume48h: 27, Median48h: new(30.0), DaysTraded90d: 40},
+		Statistics: market.Statistics{Volume48h: 27, Median48h: new(30.0), DaysTraded90d: 40, TradeReference: new(29.0), TradeReferenceMax: new(80.0), Volume30dMax: 12},
+		Marks:      market.Marks{Mark: new(29.5), MarkMax: new(81.25), Bid: new(12.0), BidMax: new(70.0)},
 		Tier:       market.TierHot, UpdatedAt: now, StatisticsAt: now.Add(-time.Hour),
 	}
 	days := []market.Day{

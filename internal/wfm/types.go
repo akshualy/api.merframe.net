@@ -19,6 +19,7 @@ type Catalog struct {
 type Order struct {
 	Type       string  `json:"type"`
 	Platinum   int     `json:"platinum"`
+	Quantity   int     `json:"quantity"`
 	Rank       *int    `json:"rank"`
 	Subtype    *string `json:"subtype"`
 	CyanStars  int     `json:"cyanStars"`

@@ -295,8 +295,9 @@ func (s *Scraper) fetchPrice(ctx context.Context, slug string, withStats bool) (
 
 	item := s.items[slug]
 	previous := s.prices[slug]
+	b := bookOf(orders, item)
 	price := Price{
-		Quote:        quoteOf(orders, item),
+		Quote:        quoteOf(b),
 		Statistics:   previous.Statistics,
 		StatisticsAt: previous.StatisticsAt,
 		UpdatedAt:    time.Now(),
@@ -309,17 +310,16 @@ func (s *Scraper) fetchPrice(ctx context.Context, slug string, withStats bool) (
 		}
 
 		if err == nil {
-			v := closedVariant(item, closed)
-			days, err = dailySeries(closed.Last90Days, v)
+			price.Statistics, days, err = statisticsOf(closed, item, price.UpdatedAt)
 			if err != nil {
 				return nil, nil, err
 			}
-
-			price.Statistics = computeStatistics(closed.Last48Hours, days, v, price.UpdatedAt)
 		}
 
 		price.StatisticsAt = price.UpdatedAt
 	}
+
+	price.Marks = marksOf(b, price.Statistics).smoothed(previous.Marks, price.UpdatedAt.Sub(previous.UpdatedAt))
 
 	price.Tier = tierOf(s.prime[slug], price.active() || price.Volume48h > 0)
 	return &price, days, nil

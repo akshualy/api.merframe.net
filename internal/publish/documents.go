@@ -23,6 +23,7 @@ type itemPrice struct {
 	Median48h     *float64    `json:"median_48h"`
 	Volume7d      int         `json:"volume_7d"`
 	Volume30d     int         `json:"volume_30d"`
+	Volume30dMax  int         `json:"volume_30d_max"`
 	Volume90d     int         `json:"volume_90d"`
 	Median7d      *float64    `json:"median_7d"`
 	Median30d     *float64    `json:"median_30d"`
@@ -36,6 +37,10 @@ type itemPrice struct {
 	MedianPrev7d  *float64    `json:"median_prev_7d"`
 	VolumePrev30d int         `json:"volume_prev_30d"`
 	MedianPrev30d *float64    `json:"median_prev_30d"`
+	Mark          *float64    `json:"mark"`
+	MarkMax       *float64    `json:"mark_max"`
+	Bid           *float64    `json:"bid"`
+	BidMax        *float64    `json:"bid_max"`
 	Tier          market.Tier `json:"tier"`
 	UpdatedAt     int64       `json:"updated_at"`
 	StatisticsAt  int64       `json:"statistics_at"`
@@ -72,6 +77,7 @@ func itemPriceOf(p market.Price) itemPrice {
 		Median48h:     p.Median48h,
 		Volume7d:      p.Volume7d,
 		Volume30d:     p.Volume30d,
+		Volume30dMax:  p.Volume30dMax,
 		Volume90d:     p.Volume90d,
 		Median7d:      p.Median7d,
 		Median30d:     p.Median30d,
@@ -85,6 +91,10 @@ func itemPriceOf(p market.Price) itemPrice {
 		MedianPrev7d:  p.MedianPrev7d,
 		VolumePrev30d: p.VolumePrev30d,
 		MedianPrev30d: p.MedianPrev30d,
+		Mark:          p.Mark,
+		MarkMax:       p.MarkMax,
+		Bid:           p.Bid,
+		BidMax:        p.BidMax,
 		Tier:          p.Tier,
 		UpdatedAt:     p.UpdatedAt.Unix(),
 		StatisticsAt:  p.StatisticsAt.Unix(),

@@ -56,7 +56,7 @@ func TestQuote(t *testing.T) {
 				Data []wfm.Order `json:"data"`
 			}
 			readJSON(t, "wfm", tt.fixture, &envelope)
-			got := quoteOf(envelope.Data, tt.item)
+			got := quoteOf(bookOf(envelope.Data, tt.item))
 			if diff := cmp.Diff(Quote(expected[tt.slug]), got); diff != "" {
 				t.Errorf("quote (-want +got):\n%s", diff)
 			}

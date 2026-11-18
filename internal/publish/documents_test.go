@@ -32,6 +32,7 @@ func TestEncodePrices(t *testing.T) {
 		"forma_blueprint": {
 			Quote:      market.Quote{SellR0: new(10), SellCount: 3},
 			Statistics: market.Statistics{Volume48h: 7, Median48h: new(9.5)},
+			Marks:      market.Marks{Mark: new(9.25), Bid: new(8.0)},
 			Tier:       market.TierHot, UpdatedAt: at, StatisticsAt: at.Add(-time.Hour),
 		},
 		"serration": {Tier: market.TierCold, UpdatedAt: at.Add(-time.Minute), StatisticsAt: at.Add(-time.Minute)},
@@ -42,7 +43,7 @@ func TestEncodePrices(t *testing.T) {
 	}
 
 	forma := got["items"].(map[string]any)["forma_blueprint"].(map[string]any)
-	if len(forma) != 28 || forma["sell_r0"] != 10.0 || forma["sell_max"] != nil || forma["median_48h"] != 9.5 || forma["tier"] != "hot" || forma["statistics_at"] != float64(at.Add(-time.Hour).Unix()) {
+	if len(forma) != 33 || forma["sell_r0"] != 10.0 || forma["mark"] != 9.25 || forma["bid"] != 8.0 || forma["sell_max"] != nil || forma["median_48h"] != 9.5 || forma["tier"] != "hot" || forma["statistics_at"] != float64(at.Add(-time.Hour).Unix()) {
 		t.Errorf("item = %v", forma)
 	}
 }

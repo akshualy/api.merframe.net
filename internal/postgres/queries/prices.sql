@@ -6,6 +6,7 @@ INSERT INTO prices (
     median_7d, median_30d, median_90d, min_90d, max_90d, days_traded_90d,
     volume_prev_48h, median_prev_48h, volume_prev_7d, median_prev_7d,
     volume_prev_30d, median_prev_30d,
+    trade_reference, trade_reference_max, volume_30d_max, mark, mark_max, bid, bid_max,
     tier, updated_at, statistics_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7,
@@ -14,7 +15,8 @@ INSERT INTO prices (
     $15, $16, $17, $18, $19, $20,
     $21, $22, $23, $24,
     $25, $26,
-    $27, $28, $29
+    $27, $28, $29, $30, $31, $32, $33,
+    $34, $35, $36
 )
 ON CONFLICT (slug) DO UPDATE SET
     sell_r0 = EXCLUDED.sell_r0,
@@ -42,6 +44,13 @@ ON CONFLICT (slug) DO UPDATE SET
     median_prev_7d = EXCLUDED.median_prev_7d,
     volume_prev_30d = EXCLUDED.volume_prev_30d,
     median_prev_30d = EXCLUDED.median_prev_30d,
+    trade_reference = EXCLUDED.trade_reference,
+    trade_reference_max = EXCLUDED.trade_reference_max,
+    volume_30d_max = EXCLUDED.volume_30d_max,
+    mark = EXCLUDED.mark,
+    mark_max = EXCLUDED.mark_max,
+    bid = EXCLUDED.bid,
+    bid_max = EXCLUDED.bid_max,
     tier = EXCLUDED.tier,
     updated_at = EXCLUDED.updated_at,
     statistics_at = EXCLUDED.statistics_at;

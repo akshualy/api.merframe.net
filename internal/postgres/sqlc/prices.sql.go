@@ -32,7 +32,7 @@ func (q *Queries) DeletePricesExcept(ctx context.Context, dollar_1 []string) (in
 }
 
 const getPrice = `-- name: GetPrice :one
-SELECT slug, sell_r0, sell_max, sell_r0_online, sell_max_online, buy_r0, buy_max, sell_count, buy_count, volume_48h, median_48h, volume_7d, volume_30d, volume_90d, median_7d, median_30d, median_90d, min_90d, max_90d, days_traded_90d, volume_prev_48h, median_prev_48h, volume_prev_7d, median_prev_7d, volume_prev_30d, median_prev_30d, tier, updated_at, statistics_at FROM prices WHERE slug = $1
+SELECT slug, sell_r0, sell_max, sell_r0_online, sell_max_online, buy_r0, buy_max, sell_count, buy_count, volume_48h, median_48h, volume_7d, volume_30d, volume_90d, median_7d, median_30d, median_90d, min_90d, max_90d, days_traded_90d, volume_prev_48h, median_prev_48h, volume_prev_7d, median_prev_7d, volume_prev_30d, median_prev_30d, tier, updated_at, statistics_at, trade_reference, trade_reference_max, volume_30d_max, mark, mark_max, bid, bid_max FROM prices WHERE slug = $1
 `
 
 func (q *Queries) GetPrice(ctx context.Context, slug string) (Price, error) {
@@ -68,6 +68,13 @@ func (q *Queries) GetPrice(ctx context.Context, slug string) (Price, error) {
 		&i.Tier,
 		&i.UpdatedAt,
 		&i.StatisticsAt,
+		&i.TradeReference,
+		&i.TradeReferenceMax,
+		&i.Volume30dMax,
+		&i.Mark,
+		&i.MarkMax,
+		&i.Bid,
+		&i.BidMax,
 	)
 	return i, err
 }
@@ -115,7 +122,7 @@ func (q *Queries) ListHistory(ctx context.Context, slug string) ([]History, erro
 }
 
 const listPrices = `-- name: ListPrices :many
-SELECT slug, sell_r0, sell_max, sell_r0_online, sell_max_online, buy_r0, buy_max, sell_count, buy_count, volume_48h, median_48h, volume_7d, volume_30d, volume_90d, median_7d, median_30d, median_90d, min_90d, max_90d, days_traded_90d, volume_prev_48h, median_prev_48h, volume_prev_7d, median_prev_7d, volume_prev_30d, median_prev_30d, tier, updated_at, statistics_at FROM prices ORDER BY slug
+SELECT slug, sell_r0, sell_max, sell_r0_online, sell_max_online, buy_r0, buy_max, sell_count, buy_count, volume_48h, median_48h, volume_7d, volume_30d, volume_90d, median_7d, median_30d, median_90d, min_90d, max_90d, days_traded_90d, volume_prev_48h, median_prev_48h, volume_prev_7d, median_prev_7d, volume_prev_30d, median_prev_30d, tier, updated_at, statistics_at, trade_reference, trade_reference_max, volume_30d_max, mark, mark_max, bid, bid_max FROM prices ORDER BY slug
 `
 
 func (q *Queries) ListPrices(ctx context.Context) ([]Price, error) {
@@ -157,6 +164,13 @@ func (q *Queries) ListPrices(ctx context.Context) ([]Price, error) {
 			&i.Tier,
 			&i.UpdatedAt,
 			&i.StatisticsAt,
+			&i.TradeReference,
+			&i.TradeReferenceMax,
+			&i.Volume30dMax,
+			&i.Mark,
+			&i.MarkMax,
+			&i.Bid,
+			&i.BidMax,
 		); err != nil {
 			return nil, err
 		}
@@ -176,6 +190,7 @@ INSERT INTO prices (
     median_7d, median_30d, median_90d, min_90d, max_90d, days_traded_90d,
     volume_prev_48h, median_prev_48h, volume_prev_7d, median_prev_7d,
     volume_prev_30d, median_prev_30d,
+    trade_reference, trade_reference_max, volume_30d_max, mark, mark_max, bid, bid_max,
     tier, updated_at, statistics_at
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7,
@@ -184,7 +199,8 @@ INSERT INTO prices (
     $15, $16, $17, $18, $19, $20,
     $21, $22, $23, $24,
     $25, $26,
-    $27, $28, $29
+    $27, $28, $29, $30, $31, $32, $33,
+    $34, $35, $36
 )
 ON CONFLICT (slug) DO UPDATE SET
     sell_r0 = EXCLUDED.sell_r0,
@@ -212,41 +228,55 @@ ON CONFLICT (slug) DO UPDATE SET
     median_prev_7d = EXCLUDED.median_prev_7d,
     volume_prev_30d = EXCLUDED.volume_prev_30d,
     median_prev_30d = EXCLUDED.median_prev_30d,
+    trade_reference = EXCLUDED.trade_reference,
+    trade_reference_max = EXCLUDED.trade_reference_max,
+    volume_30d_max = EXCLUDED.volume_30d_max,
+    mark = EXCLUDED.mark,
+    mark_max = EXCLUDED.mark_max,
+    bid = EXCLUDED.bid,
+    bid_max = EXCLUDED.bid_max,
     tier = EXCLUDED.tier,
     updated_at = EXCLUDED.updated_at,
     statistics_at = EXCLUDED.statistics_at
 `
 
 type UpsertPriceParams struct {
-	Slug          string
-	SellR0        *int
-	SellMax       *int
-	SellR0Online  *int
-	SellMaxOnline *int
-	BuyR0         *int
-	BuyMax        *int
-	SellCount     int
-	BuyCount      int
-	Volume48h     int
-	Median48h     *float64
-	Volume7d      int
-	Volume30d     int
-	Volume90d     int
-	Median7d      *float64
-	Median30d     *float64
-	Median90d     *float64
-	Min90d        *float64
-	Max90d        *float64
-	DaysTraded90d int
-	VolumePrev48h int
-	MedianPrev48h *float64
-	VolumePrev7d  int
-	MedianPrev7d  *float64
-	VolumePrev30d int
-	MedianPrev30d *float64
-	Tier          string
-	UpdatedAt     time.Time
-	StatisticsAt  time.Time
+	Slug              string
+	SellR0            *int
+	SellMax           *int
+	SellR0Online      *int
+	SellMaxOnline     *int
+	BuyR0             *int
+	BuyMax            *int
+	SellCount         int
+	BuyCount          int
+	Volume48h         int
+	Median48h         *float64
+	Volume7d          int
+	Volume30d         int
+	Volume90d         int
+	Median7d          *float64
+	Median30d         *float64
+	Median90d         *float64
+	Min90d            *float64
+	Max90d            *float64
+	DaysTraded90d     int
+	VolumePrev48h     int
+	MedianPrev48h     *float64
+	VolumePrev7d      int
+	MedianPrev7d      *float64
+	VolumePrev30d     int
+	MedianPrev30d     *float64
+	TradeReference    *float64
+	TradeReferenceMax *float64
+	Volume30dMax      int
+	Mark              *float64
+	MarkMax           *float64
+	Bid               *float64
+	BidMax            *float64
+	Tier              string
+	UpdatedAt         time.Time
+	StatisticsAt      time.Time
 }
 
 func (q *Queries) UpsertPrice(ctx context.Context, arg UpsertPriceParams) error {
@@ -277,6 +307,13 @@ func (q *Queries) UpsertPrice(ctx context.Context, arg UpsertPriceParams) error 
 		arg.MedianPrev7d,
 		arg.VolumePrev30d,
 		arg.MedianPrev30d,
+		arg.TradeReference,
+		arg.TradeReferenceMax,
+		arg.Volume30dMax,
+		arg.Mark,
+		arg.MarkMax,
+		arg.Bid,
+		arg.BidMax,
 		arg.Tier,
 		arg.UpdatedAt,
 		arg.StatisticsAt,

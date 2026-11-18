@@ -17,7 +17,10 @@
     "volume_prev_7d": 84,
     "median_prev_7d": 30.0,
     "volume_prev_30d": 603,
-    "median_prev_30d": 30.0
+    "median_prev_30d": 30.0,
+    "trade_reference": 30.0,
+    "trade_reference_max": null,
+    "volume_30d_max": 0
   },
   "days": [
     {

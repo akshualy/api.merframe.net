@@ -14,6 +14,7 @@ type sockets struct {
 
 func orderVariant(item wfm.Item, orders []wfm.Order) variant {
 	v := variant{item: item}
+
 	for _, o := range orders {
 		v.full = v.full.max(sockets{o.CyanStars, o.AmberStars})
 	}
@@ -22,6 +23,7 @@ func orderVariant(item wfm.Item, orders []wfm.Order) variant {
 
 func closedVariant(item wfm.Item, closed wfm.ClosedStatistics) variant {
 	v := variant{item: item}
+
 	for _, e := range closed.Last90Days {
 		v.full = v.full.max(sockets{e.CyanStars, e.AmberStars})
 	}
@@ -33,15 +35,31 @@ func closedVariant(item wfm.Item, closed wfm.ClosedStatistics) variant {
 }
 
 func (v variant) order(o wfm.Order) bool {
-	return baseRank(o.Rank) && v.subtype(o.Subtype) && v.full == sockets{o.CyanStars, o.AmberStars}
+	return baseRank(o.Rank) && v.matches(o.Subtype, sockets{o.CyanStars, o.AmberStars})
 }
 
 func (v variant) topRank(o wfm.Order) bool {
-	return o.Rank != nil && *o.Rank == *v.item.MaxRank && v.subtype(o.Subtype) && v.full == sockets{o.CyanStars, o.AmberStars}
+	return v.top(o.Rank) && v.matches(o.Subtype, sockets{o.CyanStars, o.AmberStars})
 }
 
 func (v variant) entry(e wfm.ClosedEntry) bool {
-	return baseRank(e.ModRank) && v.subtype(e.Subtype) && v.full == sockets{e.CyanStars, e.AmberStars}
+	return baseRank(e.ModRank) && v.matches(e.Subtype, sockets{e.CyanStars, e.AmberStars})
+}
+
+func (v variant) topEntry(e wfm.ClosedEntry) bool {
+	return v.top(e.ModRank) && v.matches(e.Subtype, sockets{e.CyanStars, e.AmberStars})
+}
+
+func (v variant) matches(subtype *string, s sockets) bool {
+	return v.subtype(subtype) && v.full == s
+}
+
+func (v variant) top(rank *int) bool {
+	return rank != nil && *rank == *v.item.MaxRank
+}
+
+func (v variant) ranked() bool {
+	return v.item.MaxRank != nil && *v.item.MaxRank > 0
 }
 
 func (v variant) subtype(subtype *string) bool {

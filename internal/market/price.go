@@ -17,6 +17,7 @@ const (
 type Price struct {
 	Quote
 	Statistics
+	Marks
 	Tier         Tier
 	UpdatedAt    time.Time
 	StatisticsAt time.Time

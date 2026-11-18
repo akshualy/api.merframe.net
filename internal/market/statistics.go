@@ -1,6 +1,7 @@
 package market
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"time"
@@ -9,23 +10,26 @@ import (
 )
 
 type Statistics struct {
-	Volume48h     int
-	Median48h     *float64
-	Volume7d      int
-	Volume30d     int
-	Volume90d     int
-	Median7d      *float64
-	Median30d     *float64
-	Median90d     *float64
-	Min90d        *float64
-	Max90d        *float64
-	DaysTraded90d int
-	VolumePrev48h int
-	MedianPrev48h *float64
-	VolumePrev7d  int
-	MedianPrev7d  *float64
-	VolumePrev30d int
-	MedianPrev30d *float64
+	Volume48h         int
+	Median48h         *float64
+	Volume7d          int
+	Volume30d         int
+	Volume90d         int
+	Median7d          *float64
+	Median30d         *float64
+	Median90d         *float64
+	Min90d            *float64
+	Max90d            *float64
+	DaysTraded90d     int
+	VolumePrev48h     int
+	MedianPrev48h     *float64
+	VolumePrev7d      int
+	MedianPrev7d      *float64
+	VolumePrev30d     int
+	MedianPrev30d     *float64
+	TradeReference    *float64
+	TradeReferenceMax *float64
+	Volume30dMax      int
 }
 
 type Day struct {
@@ -37,10 +41,10 @@ type Day struct {
 	WA     float64
 }
 
-func dailySeries(entries []wfm.ClosedEntry, v variant) ([]Day, error) {
+func dailySeries(entries []wfm.ClosedEntry, keep func(wfm.ClosedEntry) bool) ([]Day, error) {
 	days := []Day{}
 	for _, entry := range entries {
-		if !v.entry(entry) {
+		if !keep(entry) {
 			continue
 		}
 
@@ -59,7 +63,24 @@ func dailySeries(entries []wfm.ClosedEntry, v variant) ([]Day, error) {
 	return days, nil
 }
 
-func computeStatistics(last48h []wfm.ClosedEntry, days []Day, v variant, now time.Time) Statistics {
+func statisticsOf(closed wfm.ClosedStatistics, item wfm.Item, now time.Time) (Statistics, []Day, error) {
+	v := closedVariant(item, closed)
+	days, err := dailySeries(closed.Last90Days, v.entry)
+	if err != nil {
+		return Statistics{}, nil, err
+	}
+
+	var topDays []Day
+	if v.ranked() {
+		topDays, err = dailySeries(closed.Last90Days, v.topEntry)
+		if err != nil {
+			return Statistics{}, nil, err
+		}
+	}
+	return computeStatistics(closed.Last48Hours, days, topDays, v, now), days, nil
+}
+
+func computeStatistics(last48h []wfm.ClosedEntry, days, topDays []Day, v variant, now time.Time) Statistics {
 	week := window(days, 7, now)
 	month := window(days, 30, now)
 	quarter := window(days, 90, now)
@@ -67,20 +88,23 @@ func computeStatistics(last48h []wfm.ClosedEntry, days []Day, v variant, now tim
 	beforeWeek := previousWindow(days, 7, now)
 	beforeMonth := previousWindow(days, 30, now)
 	s := Statistics{
-		Median48h:     closedMedian(last48h, v),
-		Volume7d:      volume(week),
-		Volume30d:     volume(month),
-		Volume90d:     volume(quarter),
-		Median7d:      median(week),
-		Median30d:     median(month),
-		Median90d:     median(quarter),
-		DaysTraded90d: len(quarter),
-		VolumePrev48h: volume(before48h),
-		MedianPrev48h: median(before48h),
-		VolumePrev7d:  volume(beforeWeek),
-		MedianPrev7d:  median(beforeWeek),
-		VolumePrev30d: volume(beforeMonth),
-		MedianPrev30d: median(beforeMonth),
+		Median48h:         closedMedian(last48h, v),
+		Volume7d:          volume(week),
+		Volume30d:         volume(month),
+		Volume90d:         volume(quarter),
+		Median7d:          median(week),
+		Median30d:         median(month),
+		Median90d:         median(quarter),
+		DaysTraded90d:     len(quarter),
+		VolumePrev48h:     volume(before48h),
+		MedianPrev48h:     median(before48h),
+		VolumePrev7d:      volume(beforeWeek),
+		MedianPrev7d:      median(beforeWeek),
+		VolumePrev30d:     volume(beforeMonth),
+		MedianPrev30d:     median(beforeMonth),
+		TradeReference:    tradeReference(days, now),
+		TradeReferenceMax: tradeReference(topDays, now),
+		Volume30dMax:      volume(window(topDays, 30, now)),
 	}
 	for _, entry := range last48h {
 		if v.entry(entry) {
@@ -159,11 +183,56 @@ func median(days []Day) *float64 {
 	for i, day := range days {
 		values[i] = day.Median
 	}
+	return new(medianOf(values))
+}
 
-	slices.Sort(values)
-	mid := len(values) / 2
-	if len(values)%2 == 1 {
-		return new(values[mid])
+func medianOf(values []float64) float64 {
+	sorted := slices.Sorted(slices.Values(values))
+	mid := len(sorted) / 2
+	if len(sorted)%2 == 1 {
+		return sorted[mid]
 	}
-	return new((values[mid-1] + values[mid]) / 2)
+	return (sorted[mid-1] + sorted[mid]) / 2
+}
+
+// tradeReference weighs the daily medians by volume and falls back to 30 days because if the week doesn't have trades.
+func tradeReference(days []Day, now time.Time) *float64 {
+	week := window(days, 7, now)
+	if len(week) == 0 {
+		week = window(days, 30, now)
+	}
+
+	if len(week) == 0 {
+		return nil
+	}
+
+	medians := make([]float64, len(week))
+	volumes := make([]int, len(week))
+	for i, day := range week {
+		medians[i] = day.Median
+		volumes[i] = day.Volume
+	}
+	return new(weightedMedian(medians, volumes))
+}
+
+// weightedMedian is half the weight on either side, or the midpoint of the two values around an exact split. The weights must sum above zero.
+func weightedMedian(values []float64, weights []int) float64 {
+	order := make([]int, len(values))
+	for i := range order {
+		order[i] = i
+	}
+
+	slices.SortFunc(order, func(a, b int) int { return cmp.Compare(values[a], values[b]) })
+	cumulative := make([]int, len(order))
+	total := 0
+	for i, j := range order {
+		total += weights[j]
+		cumulative[i] = total
+	}
+
+	mid := slices.IndexFunc(cumulative, func(below int) bool { return 2*below >= total })
+	if 2*cumulative[mid] == total {
+		return (values[order[mid]] + values[order[mid+1]]) / 2
+	}
+	return values[order[mid]]
 }

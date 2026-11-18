@@ -1,6 +1,7 @@
 package market
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/akshualy/api.merframe.net/internal/wfm"
@@ -17,27 +18,51 @@ type Quote struct {
 	BuyCount      int
 }
 
-// quoteOf takes sell_r0 and sell_max from in-game sellers only, the online variants and the buys from in-game or online players.
-func quoteOf(orders []wfm.Order, item wfm.Item) Quote {
-	ingame := tradeable(orders, "ingame")
-	active := tradeable(orders, "ingame", "online")
-	v := orderVariant(item, orders)
-	q := Quote{
-		SellR0:       lowestSell(ingame, v.order),
-		SellR0Online: lowestSell(active, v.order),
-		BuyR0:        highestBuy(active, v.order),
+type side string
+
+const (
+	sell side = "sell"
+	buy  side = "buy"
+)
+
+func (s side) bestFirst(a, b wfm.Order) int {
+	if s == buy {
+		return cmp.Compare(b.Platinum, a.Platinum)
 	}
-	if item.MaxRank != nil && *item.MaxRank > 0 {
-		q.SellMax = lowestSell(ingame, v.topRank)
-		q.SellMaxOnline = lowestSell(active, v.topRank)
-		q.BuyMax = highestBuy(active, v.topRank)
+	return cmp.Compare(a.Platinum, b.Platinum)
+}
+
+type book struct {
+	ingame  []wfm.Order
+	active  []wfm.Order
+	variant variant
+}
+
+func bookOf(orders []wfm.Order, item wfm.Item) book {
+	return book{
+		ingame:  tradeable(orders, "ingame"),
+		active:  tradeable(orders, "ingame", "online"),
+		variant: orderVariant(item, orders),
+	}
+}
+
+func quoteOf(b book) Quote {
+	q := Quote{
+		SellR0:       lowestSell(b.ingame, b.variant.order),
+		SellR0Online: lowestSell(b.active, b.variant.order),
+		BuyR0:        highestBuy(b.active, b.variant.order),
+	}
+	if b.variant.ranked() {
+		q.SellMax = lowestSell(b.ingame, b.variant.topRank)
+		q.SellMaxOnline = lowestSell(b.active, b.variant.topRank)
+		q.BuyMax = highestBuy(b.active, b.variant.topRank)
 	}
 
-	for _, order := range active {
-		switch order.Type {
-		case "sell":
+	for _, order := range b.active {
+		switch side(order.Type) {
+		case sell:
 			q.SellCount++
-		case "buy":
+		case buy:
 			q.BuyCount++
 		}
 	}
@@ -61,7 +86,7 @@ func tradeable(orders []wfm.Order, statuses ...string) []wfm.Order {
 func lowestSell(orders []wfm.Order, variant func(wfm.Order) bool) *int {
 	var best *int
 	for _, order := range orders {
-		if order.Type == "sell" && variant(order) && (best == nil || order.Platinum < *best) {
+		if side(order.Type) == sell && variant(order) && (best == nil || order.Platinum < *best) {
 			best = new(order.Platinum)
 		}
 	}
@@ -71,7 +96,7 @@ func lowestSell(orders []wfm.Order, variant func(wfm.Order) bool) *int {
 func highestBuy(orders []wfm.Order, variant func(wfm.Order) bool) *int {
 	var best *int
 	for _, order := range orders {
-		if order.Type == "buy" && variant(order) && (best == nil || order.Platinum > *best) {
+		if side(order.Type) == buy && variant(order) && (best == nil || order.Platinum > *best) {
 			best = new(order.Platinum)
 		}
 	}
