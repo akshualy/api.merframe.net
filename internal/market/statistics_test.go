@@ -31,7 +31,7 @@ type expectedStatistics struct {
 		MedianPrev30d     *float64 `json:"median_prev_30d"`
 		TradeReference    *float64 `json:"trade_reference"`
 		TradeReferenceMax *float64 `json:"trade_reference_max"`
-		Volume30dMax      int      `json:"volume_30d_max"`
+		Volume30dMax      *int     `json:"volume_30d_max"`
 	} `json:"statistics"`
 	Days []struct {
 		Day    string  `json:"day"`
@@ -176,7 +176,7 @@ func TestStatisticsOfRanked(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !samePrice(got.TradeReferenceMax, new(300.0)) || got.Volume30dMax != 2 {
-		t.Errorf("max rank median %v and volume %d, want 300 and 2", deref(got.TradeReferenceMax), got.Volume30dMax)
+	if !samePrice(got.TradeReferenceMax, new(300.0)) || got.Volume30dMax == nil || *got.Volume30dMax != 2 {
+		t.Errorf("max rank median %v and volume %v, want 300 and 2", deref(got.TradeReferenceMax), got.Volume30dMax)
 	}
 }

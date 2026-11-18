@@ -23,7 +23,7 @@ type itemPrice struct {
 	Median48h     *float64    `json:"median_48h"`
 	Volume7d      int         `json:"volume_7d"`
 	Volume30d     int         `json:"volume_30d"`
-	Volume30dMax  int         `json:"volume_30d_max"`
+	Volume30dMax  *int        `json:"volume_30d_max"`
 	Volume90d     int         `json:"volume_90d"`
 	Median7d      *float64    `json:"median_7d"`
 	Median30d     *float64    `json:"median_30d"`

@@ -39,27 +39,36 @@ func (m Marks) smoothed(previous Marks, elapsed time.Duration) Marks {
 	s := Marks{
 		Mark:    ewma(previous.Mark, m.Mark, elapsed),
 		MarkMax: ewma(previous.MarkMax, m.MarkMax, elapsed),
-		Bid:     ewma(previous.Bid, m.Bid, elapsed),
-		BidMax:  ewma(previous.BidMax, m.BidMax, elapsed),
+		Bid:     ewma(previous.Bid, observedBid(previous.Bid, m.Bid), elapsed),
+		BidMax:  ewma(previous.BidMax, observedBid(previous.BidMax, m.BidMax), elapsed),
 	}
-	s.Bid = atMost(s.Bid, s.Mark)
-	s.BidMax = atMost(s.BidMax, s.MarkMax)
+	s.Bid = bidUnder(s.Bid, s.Mark)
+	s.BidMax = bidUnder(s.BidMax, s.MarkMax)
 	return s
 }
 
-func atMost(value, limit *float64) *float64 {
-	if value == nil || limit == nil {
-		return value
+// observedBid counts a bid that vanished as 0, so it decays with the half-life instead of flipping with who is online at scan time.
+func observedBid(previous, current *float64) *float64 {
+	if current == nil && previous != nil {
+		return new(0.0)
 	}
-	return new(min(*value, *limit))
+	return current
 }
 
-// markPrice is the median when all impact prices are known. A bid above the ask is dropped.
+// bidUnder keeps a bid only below a known mark and above the 1p tick, so a decayed or orphaned bid turns null.
+func bidUnder(bid, mark *float64) *float64 {
+	if bid == nil || mark == nil || *bid < priceTick {
+		return nil
+	}
+	return new(min(*bid, *mark))
+}
+
+// markPrice is the median when all impact prices are known. A bid above the ask is clipped to it.
 func markPrice(b book, keep func(wfm.Order) bool, traded *float64) (mark, bid *float64) {
 	ask := impactPrice(bookSide(b.ingame, sell, keep))
 	bid = impactPrice(bookSide(b.active, buy, keep))
 	if ask != nil && bid != nil && *bid > *ask {
-		bid = nil
+		bid = ask
 	}
 
 	low, high := math.Inf(-1), math.Inf(1)

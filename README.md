@@ -91,7 +91,7 @@ Auctions respond with a `503` and `Retry-After: 30` until its first crawl is pub
 | `volume_48h` | int | Closed trades in the last 48 hours, all ranks |
 | `median_48h` | float or null | Median unranked closed price of the newest closed hour |
 | `volume_7d`, `volume_30d`, `volume_90d` | int | Closed unranked trades in that window |
-| `volume_30d_max` | int | Closed trades at max rank in the last 30 days, 0 when the item has no ranks |
+| `volume_30d_max` | int or null | Closed trades at max rank in the last 30 days, null when the item has no ranks or statistics haven't been computed yet |
 | `median_7d`, `median_30d`, `median_90d` | float or null | Median of the daily medians over the days with trades in that window |
 | `min_90d`, `max_90d` | float or null | Lowest and highest unranked closed price in the last 90 days |
 | `days_traded_90d` | int | Days with at least one closed trade in the last 90 days |
@@ -99,7 +99,7 @@ Auctions respond with a `503` and `Retry-After: 30` until its first crawl is pub
 | `median_prev_48h`, `median_prev_7d`, `median_prev_30d` | float or null | Same as above, but for the medians |
 | `mark` | float or null | Volume-weighted median of the daily medians of the last 7 days of trades (30 when the week had none), clamped between the impact bid and ask, smoothed across scans with a 24 hour half-life. null when there are no orders and no trades in the last 30 days |
 | `mark_max` | float or null | Same as above, for a max-rank copy, null when the item has no ranks |
-| `bid` | float or null | Average price of the best 3 units from in-game or online buyers, off-market orders dropped, smoothed like `mark`. null when nobody buys or the bid is above the ask. |
+| `bid` | float or null | Average price of the best 3 units from in-game or online buyers, off-market orders dropped, smoothed like `mark`. adjusted to ask when above it. null until at least one bid, will slowly go back to 0 without new bids. |
 | `bid_max` | float or null | Same as above, for a max-rank copy, null when the item has no ranks |
 | `tier` | `prime`, `hot` or `cold` | Which refresh interval the item follows |
 | `updated_at` | int | Unix seconds when the item was last priced; the table's own `updated_at` is the newest of these |

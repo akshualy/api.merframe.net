@@ -29,7 +29,7 @@ type Statistics struct {
 	MedianPrev30d     *float64
 	TradeReference    *float64
 	TradeReferenceMax *float64
-	Volume30dMax      int
+	Volume30dMax      *int
 }
 
 type Day struct {
@@ -104,8 +104,11 @@ func computeStatistics(last48h []wfm.ClosedEntry, days, topDays []Day, v variant
 		MedianPrev30d:     median(beforeMonth),
 		TradeReference:    tradeReference(days, now),
 		TradeReferenceMax: tradeReference(topDays, now),
-		Volume30dMax:      volume(window(topDays, 30, now)),
 	}
+	if v.ranked() {
+		s.Volume30dMax = new(volume(window(topDays, 30, now)))
+	}
+
 	for _, entry := range last48h {
 		if v.entry(entry) {
 			s.Volume48h += entry.Volume

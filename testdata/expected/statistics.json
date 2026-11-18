@@ -20,7 +20,7 @@
     "median_prev_30d": 30.0,
     "trade_reference": 30.0,
     "trade_reference_max": null,
-    "volume_30d_max": 0
+    "volume_30d_max": null
   },
   "days": [
     {

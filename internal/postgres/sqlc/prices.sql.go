@@ -269,7 +269,7 @@ type UpsertPriceParams struct {
 	MedianPrev30d     *float64
 	TradeReference    *float64
 	TradeReferenceMax *float64
-	Volume30dMax      int
+	Volume30dMax      *int
 	Mark              *float64
 	MarkMax           *float64
 	Bid               *float64

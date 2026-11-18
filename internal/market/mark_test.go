@@ -53,9 +53,6 @@ func TestMark(t *testing.T) {
 		{"bid floors trades", []wfm.Order{
 			order(sell, 40, 3, "ingame"), order(buy, 20, 3, "online"),
 		}, new(10.0), new(20.0)},
-		{"crossed bid dropped", []wfm.Order{
-			order(sell, 20, 3, "ingame"), order(buy, 30, 3, "online"),
-		}, nil, new(20.0)},
 		{"quantity weight capped", []wfm.Order{
 			order(sell, 30, 1, "ingame"), order(sell, 30, 1, "ingame"), order(sell, 30, 1, "ingame"),
 			order(sell, 999, 100, "ingame"),
@@ -63,9 +60,9 @@ func TestMark(t *testing.T) {
 		{"small undercut kept", []wfm.Order{
 			order(sell, 290, 1, "ingame"), order(sell, 300, 3, "ingame"), order(sell, 300, 2, "ingame"),
 		}, nil, new(890.0 / 3)},
-		{"crossed bid with trades", []wfm.Order{
+		{"crossed bid floors stale trades at the ask", []wfm.Order{
 			order(sell, 40, 3, "ingame"), order(buy, 50, 3, "online"),
-		}, new(10.0), new(10.0)},
+		}, new(10.0), new(40.0)},
 		{"no trades takes the mid", []wfm.Order{
 			order(sell, 40, 3, "ingame"), order(buy, 20, 3, "ingame"),
 		}, nil, new(30.0)},
@@ -100,6 +97,14 @@ func TestMarkMaxRank(t *testing.T) {
 	}
 }
 
+func TestCrossedBidClipped(t *testing.T) {
+	orders := []wfm.Order{order(sell, 20, 3, "ingame"), order(buy, 30, 3, "online")}
+	got := marksOf(bookOf(orders, wfm.Item{}), Statistics{})
+	if !samePrice(got.Bid, new(20.0)) || !samePrice(got.Mark, new(20.0)) {
+		t.Errorf("bid %v and mark %v, want both at the ask of 20", deref(got.Bid), deref(got.Mark))
+	}
+}
+
 func TestMarksSmoothed(t *testing.T) {
 	tests := []struct {
 		name              string
@@ -110,10 +115,18 @@ func TestMarksSmoothed(t *testing.T) {
 			Marks{Mark: new(10.0), MarkMax: new(100.0), Bid: new(8.0), BidMax: new(80.0)},
 			Marks{Mark: new(20.0), MarkMax: new(200.0), Bid: new(16.0), BidMax: new(160.0)},
 			Marks{Mark: new(15.0), MarkMax: new(150.0), Bid: new(12.0), BidMax: new(120.0)}},
-		{"nil current resets",
+		{"vanished bid decays",
 			Marks{Mark: new(10.0), Bid: new(8.0)},
 			Marks{Mark: new(20.0)},
-			Marks{Mark: new(15.0)}},
+			Marks{Mark: new(15.0), Bid: new(4.0)}},
+		{"no mark drops the bid",
+			Marks{Mark: new(10.0), Bid: new(8.0)},
+			Marks{},
+			Marks{}},
+		{"bid decayed below a tick drops",
+			Marks{Mark: new(10.0), Bid: new(1.5)},
+			Marks{Mark: new(10.0)},
+			Marks{Mark: new(10.0)}},
 		{"bid capped at the mark",
 			Marks{Mark: new(10.0), MarkMax: new(100.0)},
 			Marks{Mark: new(30.0), MarkMax: new(300.0), Bid: new(30.0), BidMax: new(300.0)},
