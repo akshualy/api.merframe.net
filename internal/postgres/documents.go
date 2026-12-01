@@ -70,13 +70,20 @@ func (s *Store) SaveRiven(ctx context.Context, d riven.Document) error {
 	if err != nil {
 		return fmt.Errorf("encoding the good rolls: %w", err)
 	}
+
+	trashPrices, err := json.Marshal(d.TrashPrices)
+	if err != nil {
+		return fmt.Errorf("encoding the trash prices: %w", err)
+	}
 	return s.q.SetRiven(ctx, sqlc.SetRivenParams{
-		WeaponsUpdatedAt:   nullableTime(d.WeaponsUpdatedAt),
-		GoodRollsUpdatedAt: nullableTime(d.GoodRollsUpdatedAt),
-		Weapons:            weapons,
-		Attributes:         attributes,
-		GoodRolls:          rolls,
-		Unmapped:           d.Unmapped,
+		WeaponsUpdatedAt:     nullableTime(d.WeaponsUpdatedAt),
+		GoodRollsUpdatedAt:   nullableTime(d.GoodRollsUpdatedAt),
+		TrashPricesUpdatedAt: nullableTime(d.TrashPricesUpdatedAt),
+		Weapons:              weapons,
+		Attributes:           attributes,
+		GoodRolls:            rolls,
+		Unmapped:             d.Unmapped,
+		TrashPrices:          trashPrices,
 	})
 }
 
@@ -103,12 +110,20 @@ func (s *Store) Riven(ctx context.Context) (riven.Document, error) {
 		return riven.Document{}, fmt.Errorf("decoding the stored good rolls: %w", err)
 	}
 
+	if err := json.Unmarshal(row.TrashPrices, &d.TrashPrices); err != nil {
+		return riven.Document{}, fmt.Errorf("decoding the stored trash prices: %w", err)
+	}
+
 	if row.WeaponsUpdatedAt != nil {
 		d.WeaponsUpdatedAt = *row.WeaponsUpdatedAt
 	}
 
 	if row.GoodRollsUpdatedAt != nil {
 		d.GoodRollsUpdatedAt = *row.GoodRollsUpdatedAt
+	}
+
+	if row.TrashPricesUpdatedAt != nil {
+		d.TrashPricesUpdatedAt = *row.TrashPricesUpdatedAt
 	}
 	return d, nil
 }

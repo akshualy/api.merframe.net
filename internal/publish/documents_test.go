@@ -60,10 +60,17 @@ func TestPriceHistory(t *testing.T) {
 func TestRiven(t *testing.T) {
 	got := decode(t)(encodeRiven(riven.Document{
 		WeaponsUpdatedAt: at,
-		Weapons:          []riven.Weapon{{Slug: "torid", Name: "Torid"}},
+		Weapons:          []riven.Weapon{{Slug: "torid", Name: "Torid"}, {Slug: "stug", Name: "Stug"}},
+		TrashPrices:      map[string]int{"torid": 12},
 	}))
 	if got["updated_at"] != float64(at.Unix()) || got["weapons_updated_at"] != float64(at.Unix()) || got["good_rolls_updated_at"] != nil {
 		t.Errorf("timestamps %v %v %v, want the weapons time twice and null", got["updated_at"], got["weapons_updated_at"], got["good_rolls_updated_at"])
+	}
+
+	weapons := got["weapons"].([]any)
+	torid, stug := weapons[0].(map[string]any), weapons[1].(map[string]any)
+	if price, listed := stug["trash_price"]; torid["trash_price"] != float64(12) || price != nil || !listed {
+		t.Errorf("trash prices %v %v, want 12 and an explicit null", torid["trash_price"], price)
 	}
 
 	if got["attribution"] != goodRollsAttribution {

@@ -21,6 +21,7 @@ import (
 	"github.com/akshualy/api.merframe.net/internal/riven"
 	"github.com/akshualy/api.merframe.net/internal/sheets"
 	"github.com/akshualy/api.merframe.net/internal/throttle"
+	"github.com/akshualy/api.merframe.net/internal/warframe"
 	"github.com/akshualy/api.merframe.net/internal/wfm"
 )
 
@@ -73,6 +74,7 @@ func run(ctx context.Context, getenv func(string) string, stdout io.Writer) erro
 	refresher := riven.NewRefresher(
 		wfm.New(hc, shared, "riven data", cfg.Contact),
 		sheets.New(hc, "riven data", cfg.Contact),
+		warframe.New(hc, "riven data", cfg.Contact),
 		db,
 		publisher,
 		cfg.RivenInterval,

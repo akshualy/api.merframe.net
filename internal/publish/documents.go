@@ -127,23 +127,36 @@ func PriceHistory(slug string, p market.Price, days []market.Day) ([]byte, error
 	return json.Marshal(history)
 }
 
+type rivenWeapon struct {
+	riven.Weapon
+	TrashPrice *int `json:"trash_price"`
+}
+
 type rivenDocument struct {
 	UpdatedAt          int64                     `json:"updated_at"`
 	WeaponsUpdatedAt   *int64                    `json:"weapons_updated_at"`
 	GoodRollsUpdatedAt *int64                    `json:"good_rolls_updated_at"`
 	Attribution        string                    `json:"attribution"`
-	Weapons            []riven.Weapon            `json:"weapons"`
+	Weapons            []rivenWeapon             `json:"weapons"`
 	Attributes         []riven.Attribute         `json:"attributes"`
 	GoodRolls          map[string]riven.GoodRoll `json:"good_rolls"`
 }
 
 func encodeRiven(d riven.Document) ([]byte, error) {
+	weapons := make([]rivenWeapon, len(d.Weapons))
+	for i, weapon := range d.Weapons {
+		weapons[i] = rivenWeapon{Weapon: weapon}
+		if price, ok := d.TrashPrices[weapon.Slug]; ok {
+			weapons[i].TrashPrice = &price
+		}
+	}
+
 	doc := rivenDocument{
 		UpdatedAt:          max(unixOrZero(d.WeaponsUpdatedAt), unixOrZero(d.GoodRollsUpdatedAt)),
 		WeaponsUpdatedAt:   unixOrNil(d.WeaponsUpdatedAt),
 		GoodRollsUpdatedAt: unixOrNil(d.GoodRollsUpdatedAt),
 		Attribution:        goodRollsAttribution,
-		Weapons:            orEmpty(d.Weapons),
+		Weapons:            weapons,
 		Attributes:         orEmpty(d.Attributes),
 		GoodRolls:          d.GoodRolls,
 	}

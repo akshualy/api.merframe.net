@@ -79,11 +79,13 @@ type Price struct {
 }
 
 type Riven struct {
-	ID                 int
-	WeaponsUpdatedAt   *time.Time
-	GoodRollsUpdatedAt *time.Time
-	Weapons            []byte
-	Attributes         []byte
-	GoodRolls          []byte
-	Unmapped           []string
+	ID                   int
+	WeaponsUpdatedAt     *time.Time
+	GoodRollsUpdatedAt   *time.Time
+	Weapons              []byte
+	Attributes           []byte
+	GoodRolls            []byte
+	Unmapped             []string
+	TrashPricesUpdatedAt *time.Time
+	TrashPrices          []byte
 }

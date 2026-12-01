@@ -71,6 +71,12 @@ func (f *fakeSheet) Tab(_ context.Context, name string) (string, error) {
 	return "\"WEAPON\",\"POSITIVE STATS:\",\"NEGATIVE STATS:\"\n\"torid\",\"CD CC\",\"IMP\"\n", nil
 }
 
+type fakeTrades struct{}
+
+func (fakeTrades) WeeklyRivens(context.Context) (string, error) {
+	return "[{ compatibility: 'TORID', rerolled: false, median: 320 }]", nil
+}
+
 // start runs a loop in the background and returns the call that cancels it and checks how it ended.
 func start(t *testing.T, run func(context.Context) error) (stop func()) {
 	t.Helper()
@@ -104,7 +110,7 @@ func TestRefresherDaily(t *testing.T) {
 		sheet := &fakeSheet{}
 		store := newFakeStore()
 		publisher := &fakePublisher{}
-		r := NewRefresher(source, sheet, store, publisher, 24*time.Hour, slog.New(slog.DiscardHandler))
+		r := NewRefresher(source, sheet, fakeTrades{}, store, publisher, 24*time.Hour, slog.New(slog.DiscardHandler))
 		runUntilCancelled(t, r.Run, 25*time.Hour)
 
 		if sheet.calls != 10 {
@@ -115,7 +121,7 @@ func TestRefresherDaily(t *testing.T) {
 			t.Errorf("riven published %d times, want 2", publisher.riven)
 		}
 
-		if len(store.data.Weapons) != 1 || len(store.data.GoodRolls) != 1 || store.data.GoodRolls["torid"].WeaponClass != "primary" {
+		if len(store.data.Weapons) != 1 || len(store.data.GoodRolls) != 1 || store.data.GoodRolls["torid"].WeaponClass != "primary" || store.data.TrashPrices["torid"] != 320 {
 			t.Errorf("stored data = %+v", store.data)
 		}
 	})

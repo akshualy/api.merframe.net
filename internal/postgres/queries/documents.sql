@@ -7,18 +7,20 @@ ON CONFLICT (id) DO UPDATE SET refreshed_at = EXCLUDED.refreshed_at, items = EXC
 SELECT refreshed_at, items FROM catalog WHERE id = 1;
 
 -- name: SetRiven :exec
-INSERT INTO riven (id, weapons_updated_at, good_rolls_updated_at, weapons, attributes, good_rolls, unmapped)
-VALUES (1, $1, $2, $3, $4, $5, $6)
+INSERT INTO riven (id, weapons_updated_at, good_rolls_updated_at, trash_prices_updated_at, weapons, attributes, good_rolls, unmapped, trash_prices)
+VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8)
 ON CONFLICT (id) DO UPDATE SET
     weapons_updated_at = EXCLUDED.weapons_updated_at,
     good_rolls_updated_at = EXCLUDED.good_rolls_updated_at,
+    trash_prices_updated_at = EXCLUDED.trash_prices_updated_at,
     weapons = EXCLUDED.weapons,
     attributes = EXCLUDED.attributes,
     good_rolls = EXCLUDED.good_rolls,
-    unmapped = EXCLUDED.unmapped;
+    unmapped = EXCLUDED.unmapped,
+    trash_prices = EXCLUDED.trash_prices;
 
 -- name: GetRiven :one
-SELECT weapons_updated_at, good_rolls_updated_at, weapons, attributes, good_rolls, unmapped
+SELECT weapons_updated_at, good_rolls_updated_at, trash_prices_updated_at, weapons, attributes, good_rolls, unmapped, trash_prices
 FROM riven WHERE id = 1;
 
 -- name: UpsertBlob :exec

@@ -22,6 +22,10 @@ type Sheet interface {
 	Tab(ctx context.Context, name string) (string, error)
 }
 
+type Trades interface {
+	WeeklyRivens(ctx context.Context) (string, error)
+}
+
 type Store interface {
 	Riven(ctx context.Context) (Document, error)
 	SaveRiven(ctx context.Context, d Document) error
@@ -47,6 +51,7 @@ var errEmptyList = errors.New("the list came back empty")
 type Refresher struct {
 	source    Source
 	sheet     Sheet
+	trades    Trades
 	store     Store
 	publisher Publisher
 	interval  time.Duration
@@ -54,8 +59,8 @@ type Refresher struct {
 	data      Document
 }
 
-func NewRefresher(source Source, sheet Sheet, store Store, publisher Publisher, interval time.Duration, log *slog.Logger) *Refresher {
-	return &Refresher{source: source, sheet: sheet, store: store, publisher: publisher, interval: interval, log: log}
+func NewRefresher(source Source, sheet Sheet, trades Trades, store Store, publisher Publisher, interval time.Duration, log *slog.Logger) *Refresher {
+	return &Refresher{source: source, sheet: sheet, trades: trades, store: store, publisher: publisher, interval: interval, log: log}
 }
 
 func (r *Refresher) Run(ctx context.Context) error {
@@ -66,30 +71,35 @@ func (r *Refresher) Run(ctx context.Context) error {
 
 	r.data = data
 
+	parts := []struct {
+		name      string
+		updatedAt *time.Time
+		refresh   func(context.Context) error
+	}{
+		{"riven weapon list", &r.data.WeaponsUpdatedAt, r.refreshLists},
+		{"good rolls sheet", &r.data.GoodRollsUpdatedAt, r.refreshGoodRolls},
+		{"trash prices", &r.data.TrashPricesUpdatedAt, r.refreshTrashPrices},
+	}
+
 	for {
 		changed := false
-		if r.stale(r.data.WeaponsUpdatedAt) {
-			if err := r.refreshLists(ctx); err != nil {
+		for _, part := range parts {
+			if !r.stale(*part.updatedAt) {
+				continue
+			}
+
+			if err := part.refresh(ctx); err != nil {
 				if ctx.Err() != nil {
 					return ctx.Err()
 				}
 
-				r.log.Warn("refreshing the riven weapon list failed", "error", err)
-			} else {
-				changed = true
+				r.log.Warn("refreshing the "+part.name+" failed", "error", err)
+				continue
 			}
-		}
-		if r.stale(r.data.GoodRollsUpdatedAt) {
-			if err := r.refreshGoodRolls(ctx); err != nil {
-				if ctx.Err() != nil {
-					return ctx.Err()
-				}
 
-				r.log.Warn("refreshing the good rolls sheet failed", "error", err)
-			} else {
-				changed = true
-			}
+			changed = true
 		}
+
 		if changed {
 			if err := r.store.SaveRiven(ctx, r.data); err != nil {
 				return fmt.Errorf("saving the riven document: %w", err)
@@ -178,5 +188,27 @@ func (r *Refresher) refreshGoodRolls(ctx context.Context) error {
 	r.data.Unmapped = unmapped
 	r.data.GoodRollsUpdatedAt = time.Now()
 	r.log.Info("good rolls refreshed", "weapons", len(rolls), "unmapped", unmapped, "dropped", dropped)
+	return nil
+}
+
+// refreshTrashPrices matches by weapon name, must run after the weapon list.
+func (r *Refresher) refreshTrashPrices(ctx context.Context) error {
+	weekly, err := r.trades.WeeklyRivens(ctx)
+	if err != nil {
+		return err
+	}
+
+	prices, err := trashPrices(weekly, r.data.Weapons)
+	if err != nil {
+		return err
+	}
+
+	if len(prices) == 0 {
+		return fmt.Errorf("trash prices: %w", errEmptyList)
+	}
+
+	r.data.TrashPrices = prices
+	r.data.TrashPricesUpdatedAt = time.Now()
+	r.log.Info("trash prices refreshed", "weapons", len(prices))
 	return nil
 }

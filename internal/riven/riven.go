@@ -42,12 +42,14 @@ type GoodRoll struct {
 
 // Document's times are 0 for parts that weren't fetched at least once.
 type Document struct {
-	WeaponsUpdatedAt   time.Time
-	GoodRollsUpdatedAt time.Time
-	Weapons            []Weapon
-	Attributes         []Attribute
-	GoodRolls          map[string]GoodRoll
-	Unmapped           []string
+	WeaponsUpdatedAt     time.Time
+	GoodRollsUpdatedAt   time.Time
+	TrashPricesUpdatedAt time.Time
+	Weapons              []Weapon
+	Attributes           []Attribute
+	GoodRolls            map[string]GoodRoll
+	Unmapped             []string
+	TrashPrices          map[string]int
 }
 
 type AuctionAttribute struct {

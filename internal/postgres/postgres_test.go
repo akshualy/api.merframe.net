@@ -150,6 +150,7 @@ func TestDocumentsRoundTrip(t *testing.T) {
 
 	data := riven.Document{
 		WeaponsUpdatedAt: now,
+		TrashPrices:      map[string]int{"torid": 320},
 		Weapons:          []riven.Weapon{{Slug: "torid", Name: "Torid"}},
 		Attributes:       []riven.Attribute{{Slug: "critical_chance", GameRef: "WeaponCritChanceMod"}},
 		GoodRolls: map[string]riven.GoodRoll{"torid": {

@@ -79,6 +79,8 @@ Before the first publish the bulk routes respond with a `503` and a `Retry-After
 
 Auctions respond with a `503` and `Retry-After: 30` until its first crawl is published. A request has them crawled again once they are older than `MERFRAME_AUCTION_INTERVAL`.
 
+Weapons in `/v1/riven` have a `trash_price` (int or null). This is the lower median price of riven trades in the past week, retrieved from the list that DE releases.
+
 ### Price fields
 
 | Field | Type | Description |

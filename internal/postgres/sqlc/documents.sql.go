@@ -71,17 +71,19 @@ func (q *Queries) GetCatalog(ctx context.Context) (GetCatalogRow, error) {
 }
 
 const getRiven = `-- name: GetRiven :one
-SELECT weapons_updated_at, good_rolls_updated_at, weapons, attributes, good_rolls, unmapped
+SELECT weapons_updated_at, good_rolls_updated_at, trash_prices_updated_at, weapons, attributes, good_rolls, unmapped, trash_prices
 FROM riven WHERE id = 1
 `
 
 type GetRivenRow struct {
-	WeaponsUpdatedAt   *time.Time
-	GoodRollsUpdatedAt *time.Time
-	Weapons            []byte
-	Attributes         []byte
-	GoodRolls          []byte
-	Unmapped           []string
+	WeaponsUpdatedAt     *time.Time
+	GoodRollsUpdatedAt   *time.Time
+	TrashPricesUpdatedAt *time.Time
+	Weapons              []byte
+	Attributes           []byte
+	GoodRolls            []byte
+	Unmapped             []string
+	TrashPrices          []byte
 }
 
 func (q *Queries) GetRiven(ctx context.Context) (GetRivenRow, error) {
@@ -90,10 +92,12 @@ func (q *Queries) GetRiven(ctx context.Context) (GetRivenRow, error) {
 	err := row.Scan(
 		&i.WeaponsUpdatedAt,
 		&i.GoodRollsUpdatedAt,
+		&i.TrashPricesUpdatedAt,
 		&i.Weapons,
 		&i.Attributes,
 		&i.GoodRolls,
 		&i.Unmapped,
+		&i.TrashPrices,
 	)
 	return i, err
 }
@@ -188,34 +192,40 @@ func (q *Queries) SetCatalog(ctx context.Context, arg SetCatalogParams) error {
 }
 
 const setRiven = `-- name: SetRiven :exec
-INSERT INTO riven (id, weapons_updated_at, good_rolls_updated_at, weapons, attributes, good_rolls, unmapped)
-VALUES (1, $1, $2, $3, $4, $5, $6)
+INSERT INTO riven (id, weapons_updated_at, good_rolls_updated_at, trash_prices_updated_at, weapons, attributes, good_rolls, unmapped, trash_prices)
+VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8)
 ON CONFLICT (id) DO UPDATE SET
     weapons_updated_at = EXCLUDED.weapons_updated_at,
     good_rolls_updated_at = EXCLUDED.good_rolls_updated_at,
+    trash_prices_updated_at = EXCLUDED.trash_prices_updated_at,
     weapons = EXCLUDED.weapons,
     attributes = EXCLUDED.attributes,
     good_rolls = EXCLUDED.good_rolls,
-    unmapped = EXCLUDED.unmapped
+    unmapped = EXCLUDED.unmapped,
+    trash_prices = EXCLUDED.trash_prices
 `
 
 type SetRivenParams struct {
-	WeaponsUpdatedAt   *time.Time
-	GoodRollsUpdatedAt *time.Time
-	Weapons            []byte
-	Attributes         []byte
-	GoodRolls          []byte
-	Unmapped           []string
+	WeaponsUpdatedAt     *time.Time
+	GoodRollsUpdatedAt   *time.Time
+	TrashPricesUpdatedAt *time.Time
+	Weapons              []byte
+	Attributes           []byte
+	GoodRolls            []byte
+	Unmapped             []string
+	TrashPrices          []byte
 }
 
 func (q *Queries) SetRiven(ctx context.Context, arg SetRivenParams) error {
 	_, err := q.db.Exec(ctx, setRiven,
 		arg.WeaponsUpdatedAt,
 		arg.GoodRollsUpdatedAt,
+		arg.TrashPricesUpdatedAt,
 		arg.Weapons,
 		arg.Attributes,
 		arg.GoodRolls,
 		arg.Unmapped,
+		arg.TrashPrices,
 	)
 	return err
 }
