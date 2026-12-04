@@ -18,6 +18,11 @@ type Quote struct {
 	BuyCount      int
 }
 
+const (
+	askLimitFactor = 3
+	askLimitSlack  = 10
+)
+
 type side string
 
 const (
@@ -46,15 +51,15 @@ func bookOf(orders []wfm.Order, item wfm.Item) book {
 	}
 }
 
-func quoteOf(b book) Quote {
+func quoteOf(b book, s Statistics) Quote {
 	q := Quote{
-		SellR0:       lowestSell(b.ingame, b.variant.order),
-		SellR0Online: lowestSell(b.active, b.variant.order),
+		SellR0:       lowestSell(b.ingame, b.variant.order, s.TradeReference),
+		SellR0Online: lowestSell(b.active, b.variant.order, s.TradeReference),
 		BuyR0:        highestBuy(b.active, b.variant.order),
 	}
 	if b.variant.ranked() {
-		q.SellMax = lowestSell(b.ingame, b.variant.topRank)
-		q.SellMaxOnline = lowestSell(b.active, b.variant.topRank)
+		q.SellMax = lowestSell(b.ingame, b.variant.topRank, s.TradeReferenceMax)
+		q.SellMaxOnline = lowestSell(b.active, b.variant.topRank, s.TradeReferenceMax)
 		q.BuyMax = highestBuy(b.active, b.variant.topRank)
 	}
 
@@ -83,14 +88,23 @@ func tradeable(orders []wfm.Order, statuses ...string) []wfm.Order {
 	return out
 }
 
-func lowestSell(orders []wfm.Order, variant func(wfm.Order) bool) *int {
+func lowestSell(orders []wfm.Order, variant func(wfm.Order) bool, traded *float64) *int {
 	var best *int
 	for _, order := range orders {
-		if side(order.Type) == sell && variant(order) && (best == nil || order.Platinum < *best) {
+		if side(order.Type) != sell || !variant(order) || overpriced(order, traded) {
+			continue
+		}
+
+		if best == nil || order.Platinum < *best {
 			best = new(order.Platinum)
 		}
 	}
 	return best
+}
+
+// overpriced is anythig with 10+ trades that's 1.5x any lowest order, with a 'slack' amount on top.
+func overpriced(order wfm.Order, traded *float64) bool {
+	return traded != nil && float64(order.Platinum) > askLimitFactor**traded+askLimitSlack
 }
 
 func highestBuy(orders []wfm.Order, variant func(wfm.Order) bool) *int {

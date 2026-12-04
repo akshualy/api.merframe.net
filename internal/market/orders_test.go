@@ -56,10 +56,22 @@ func TestQuote(t *testing.T) {
 				Data []wfm.Order `json:"data"`
 			}
 			readJSON(t, "wfm", tt.fixture, &envelope)
-			got := quoteOf(bookOf(envelope.Data, tt.item))
+			got := quoteOf(bookOf(envelope.Data, tt.item), Statistics{})
 			if diff := cmp.Diff(Quote(expected[tt.slug]), got); diff != "" {
 				t.Errorf("quote (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestQuoteSkipsOverpricedAsks(t *testing.T) {
+	maxed := order(sell, 41, 1, "ingame")
+	maxed.Rank = new(5)
+	b := bookOf([]wfm.Order{order(sell, 41, 1, "ingame"), order(sell, 40, 1, "online"), maxed}, wfm.Item{MaxRank: new(5)})
+
+	got := quoteOf(b, Statistics{TradeReference: new(10.0)})
+	want := Quote{SellR0Online: new(40), SellMax: new(41), SellMaxOnline: new(41), SellCount: 3}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("quote (-want +got):\n%s", diff)
 	}
 }

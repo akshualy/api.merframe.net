@@ -297,7 +297,6 @@ func (s *Scraper) fetchPrice(ctx context.Context, slug string, withStats bool) (
 	previous := s.prices[slug]
 	b := bookOf(orders, item)
 	price := Price{
-		Quote:        quoteOf(b),
 		Statistics:   previous.Statistics,
 		StatisticsAt: previous.StatisticsAt,
 		UpdatedAt:    time.Now(),
@@ -319,6 +318,7 @@ func (s *Scraper) fetchPrice(ctx context.Context, slug string, withStats bool) (
 		price.StatisticsAt = price.UpdatedAt
 	}
 
+	price.Quote = quoteOf(b, price.Statistics)
 	price.Marks = marksOf(b, price.Statistics).smoothed(previous.Marks, price.UpdatedAt.Sub(previous.UpdatedAt))
 
 	price.Tier = tierOf(s.prime[slug], price.active() || price.Volume48h > 0)
